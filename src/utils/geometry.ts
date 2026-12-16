@@ -369,6 +369,9 @@ export function detectRooms(
         floorMaterial: bestMeta.floorMaterial,
         floorColor: bestMeta.floorColor,
         floorMaterialId: bestMeta.floorMaterialId,
+        wallMaterial: bestMeta.wallMaterial,
+        wallColor: bestMeta.wallColor,
+        wallMaterialId: bestMeta.wallMaterialId,
       };
     }
 

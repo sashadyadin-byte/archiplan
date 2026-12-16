@@ -51,7 +51,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 sm:p-5"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 sm:p-5"
       onClick={onClose}
     >
       <div
@@ -123,10 +123,10 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               </div>
               <ul className="space-y-1.5 text-slate-600">
                 <li>
-                  <strong className="text-slate-900">Верхняя панель:</strong> название проекта (можно нажать и переименовать), переключение <strong>«2D План» / «3D Вид»</strong>, отмена действия, создание нового плана, сохранение и экспорт.
+                  <strong className="text-slate-900">Верхняя панель:</strong> название проекта (можно нажать и переименовать), переключение <strong>«2D План» / «3D Вид»</strong>, отмена действия, меню <strong>«Шаблоны»</strong> с готовыми дизайнерскими планировками, кнопка <strong>«Смета»</strong>, магазин отделки, экспорт и кнопка <strong>«Инструкция»</strong>.
                 </li>
                 <li>
-                  <strong className="text-slate-900">Левая панель:</strong> инструменты рисования (стены, комнаты, двери, окна) и каталог мебели с фильтрами по брендам <strong>ИКЕА, Hoff, Lemana Pro</strong>.
+                  <strong className="text-slate-900">Левая панель:</strong> инструменты рисования (стены, комнаты, двери, окна) и расширенный каталог мебели с фильтрами по брендам <strong>Hoff и Lemana Pro</strong>.
                 </li>
                 <li>
                   <strong className="text-slate-900">Центральная область:</strong> рабочий чертёж с привязкой к сетке 10 см или объёмная 3D-модель квартиры.
@@ -218,7 +218,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               </div>
               <ul className="space-y-1.5 text-slate-600">
                 <li>
-                  <strong className="text-slate-900">Выбор в каталоге:</strong> используйте вкладки комнат (<em>Гостиная, Спальня, Кухня, Санузел</em>) и кнопки брендов <strong>Все / ИКЕА / Hoff / Lemana</strong>.
+                  <strong className="text-slate-900">Выбор в каталоге:</strong> используйте вкладки комнат (<em>Гостиная, Спальня, Кухня, Санузел</em>) и кнопки брендов <strong>Все / Hoff / Lemana Pro</strong> — в каталоге собрано более 70 моделей мебели и сантехники.
                 </li>
                 <li>
                   <strong className="text-slate-900">Добавление на план:</strong> перетащите карточку с предметом прямо в нужную комнату или просто нажмите на неё — мебель появится в центре экрана.
@@ -228,6 +228,9 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 </li>
                 <li>
                   <strong className="text-slate-900">Копия и удаление:</strong> в правой панели есть кнопка <strong>«Дублировать»</strong> (удобно для стульев или тумб) и <strong>«Удалить»</strong> (также работает клавиша <code>Delete</code> / <code>Backspace</code>).
+                </li>
+                <li>
+                  <strong className="text-slate-900">Готовые дизайнерские шаблоны:</strong> откройте меню <strong>«Шаблоны»</strong> сверху, чтобы переключиться между тремя продуманными планировками (<em>1-комнатная 36,3 м²</em>, <em>Евродвушка 48,5 м²</em>, <em>Студия 27,0 м²</em>) с эргономичной расстановкой мебели Hoff и Lemana Pro.
                 </li>
               </ul>
             </section>
@@ -302,10 +305,10 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   <strong className="text-slate-900">Сохранить / Загрузить JSON:</strong> сохраните планировку в файл на компьютер или iPad, чтобы делать разные варианты расстановки и открывать их позже.
                 </li>
                 <li>
-                  <strong className="text-slate-900">Поделиться ссылкой:</strong> упаковывает весь текущий проект (стены, отделку и мебель) в компактный адрес URL. Отправьте ссылку в мессенджер или по почте — получатель откроет точную копию вашего плана прямо в браузере.
+                  <strong className="text-slate-900">Экспорт в PNG:</strong> скачивает готовое изображение текущего 2D-чертежа или 3D-ракурса.
                 </li>
                 <li>
-                  <strong className="text-slate-900">Экспорт в PNG:</strong> скачивает готовое изображение текущего 2D-чертежа или 3D-ракурса.
+                  <strong className="text-slate-900">Смета и спецификация:</strong> нажмите <strong>«Смета»</strong> в верхней панели для расчёта площади пола и стен с учётом проёмов и запаса, подбора материалов прямо в таблице, загрузки своего прайса (JSON/CSV), экспорта в CSV для Excel, печати в PDF и быстрого поиска товаров в Hoff и Lemana Pro.
                 </li>
                 <li>
                   <strong className="text-slate-900">Скачать офлайн-HTML:</strong> создаёт единый автономный файл с уже вшитым текущим планом. На iPad откройте его в Safari и выберите <em>«Поделиться» → «Сохранить в Файлы»</em> — приложение будет работать полностью без интернета.

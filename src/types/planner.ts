@@ -79,51 +79,84 @@ export type FurnitureKind =
   | 'toilet'
   | 'sink_vanity'
   | 'washer'
-  | 'ikea_kallax'
-  | 'ikea_billy'
-  | 'ikea_poang'
-  | 'ikea_klippan'
-  | 'ikea_friheten'
-  | 'ikea_lack'
-  | 'ikea_strandmon'
-  | 'ikea_malm_bed'
-  | 'ikea_malm_dresser'
-  | 'ikea_hemnes'
-  | 'ikea_pax'
-  | 'ikea_alex_desk'
-  | 'ikea_metod'
-  | 'ikea_ekedalen'
-  | 'ikea_ingolf'
-  | 'ikea_raskog'
-  | 'ikea_godmorgon'
-  | 'ikea_enhet'
-  | 'ikea_vesken'
+  // Hoff — Гостиная
   | 'hoff_sofa_monreal'
   | 'hoff_sofa_boston'
+  | 'hoff_sofa_amsterdam'
+  | 'hoff_sofa_loft_velvet'
+  | 'hoff_sofa_piter_u'
   | 'hoff_wall_olivia'
+  | 'hoff_tv_vienna'
   | 'hoff_table_largo'
+  | 'hoff_table_round_milan'
   | 'hoff_chair_oslo'
+  | 'hoff_chair_berg'
+  | 'hoff_pouf_velvet'
+  | 'hoff_console_hall'
+  // Hoff — Спальня
   | 'hoff_bed_monica'
+  | 'hoff_bed_ameli_180'
+  | 'hoff_bed_nord_90'
   | 'hoff_wardrobe_oscar'
+  | 'hoff_wardrobe_bremen'
   | 'hoff_dresser_kors'
+  | 'hoff_dresser_bruno'
   | 'hoff_nightstand_lotta'
+  | 'hoff_vanity_table_marta'
+  // Hoff — Кухня
   | 'hoff_kitchen_loft'
+  | 'hoff_kitchen_provence'
   | 'hoff_table_toulouse'
+  | 'hoff_table_round_rim'
+  | 'hoff_table_compact'
   | 'hoff_chair_eiffel'
+  | 'hoff_chair_velvet'
+  | 'hoff_barstool_loft'
+  // Hoff — Санузел
   | 'hoff_vanity_ameli'
+  | 'hoff_vanity_compact_60'
+  | 'hoff_cabinet_tall_bath'
+  | 'hoff_basket_laundry'
+  | 'hoff_mirror_led'
+  | 'hoff_bench_bath'
+  // Lemana Pro — Гостиная и кабинет
   | 'lemana_shelf_space'
   | 'lemana_shelf_kub'
+  | 'lemana_shelf_kub4'
+  | 'lemana_rack_loft'
   | 'lemana_desk_loft'
+  | 'lemana_desk_scandi'
+  | 'lemana_tv_nord'
+  | 'lemana_rug_scandi'
+  | 'lemana_rug_round'
+  | 'lemana_hall_bench'
+  // Lemana Pro — Спальня и хранение
   | 'lemana_wardrobe_larvik'
+  | 'lemana_wardrobe_luxe_2d'
   | 'lemana_system_larvij'
+  | 'lemana_dresser_oak'
+  | 'lemana_nightstand_oak'
+  | 'lemana_desk_compact'
+  | 'lemana_mirror_floor'
+  // Lemana Pro — Кухня
   | 'lemana_kitchen_delinia'
+  | 'lemana_kitchen_delinia_300'
   | 'lemana_kitchen_sophia'
   | 'lemana_island_delinia'
+  | 'lemana_bar_delinia'
+  | 'lemana_cart_kitchen'
+  | 'lemana_pantry_delinia'
+  | 'lemana_fridge_builtin'
+  // Lemana Pro — Санузел
   | 'lemana_vanity_sensea'
+  | 'lemana_vanity_sensea_100'
   | 'lemana_mirror_sensea'
+  | 'lemana_shelf_bath_wire'
   | 'lemana_shower_sensea'
+  | 'lemana_shower_walkin'
   | 'lemana_toilet_sensea'
-  | 'lemana_bath_sensea';
+  | 'lemana_bath_sensea'
+  | 'lemana_bath_sensea_150';
 
 export interface FurnitureItem {
   id: string;
@@ -146,6 +179,9 @@ export interface RoomMeta {
   floorMaterial: FloorMaterialType;
   floorColor: string;
   floorMaterialId?: string;
+  wallMaterial?: WallMaterialType;
+  wallColor?: string;
+  wallMaterialId?: string;
   centroid: Point2D; // used to match polygon rooms across wall edits
 }
 
@@ -158,6 +194,20 @@ export interface DetectedRoom {
   floorMaterial: FloorMaterialType;
   floorColor: string;
   floorMaterialId?: string;
+  wallMaterial?: WallMaterialType;
+  wallColor?: string;
+  wallMaterialId?: string;
+}
+
+export interface EstimateRowOverride {
+  unitPrice?: number;
+  wastePercent?: number;
+}
+
+export interface EstimateSettings {
+  floorWastePercent: number;
+  wallWastePercent: number;
+  overrides: Record<string, EstimateRowOverride>;
 }
 
 export interface FloorPlan {
@@ -168,6 +218,7 @@ export interface FloorPlan {
   openings: Opening[];
   furniture: FurnitureItem[];
   roomsMeta: RoomMeta[];
+  estimateSettings?: EstimateSettings;
 }
 
 export type SelectionTarget =
@@ -186,7 +237,7 @@ export interface FurnitureTemplate {
   height: number;
   color: string;
   accentColor: string;
-  brand?: 'ikea' | 'hoff' | 'lemana';
+  brand?: 'hoff' | 'lemana';
 }
 
 export type MaterialSurface = 'wall' | 'floor';

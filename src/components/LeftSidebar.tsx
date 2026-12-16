@@ -76,7 +76,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onOpenMaterialsStore,
 }) => {
   const [activeCategory, setActiveCategory] = useState<FurnitureCategory>('living');
-  const [brandFilter, setBrandFilter] = useState<'all' | 'ikea' | 'hoff' | 'lemana'>('all');
+  const [brandFilter, setBrandFilter] = useState<'all' | 'hoff' | 'lemana'>('all');
   const [dragGhost, setDragGhost] = useState<{
     template: FurnitureTemplate;
     x: number;
@@ -240,11 +240,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </div>
 
           {/* Brand Filter Tabs */}
-          <div className="grid grid-cols-4 gap-0.5 rounded-lg bg-slate-100 p-0.5 mb-2">
+          <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-0.5 mb-2">
             <button
               type="button"
               onClick={() => setBrandFilter('all')}
-              className={`px-1 py-1 text-[11px] font-semibold rounded-md transition-colors truncate ${
+              className={`px-1.5 py-1 text-[11px] font-semibold rounded-md transition-colors truncate ${
                 brandFilter === 'all'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-800'
@@ -254,19 +254,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setBrandFilter('ikea')}
-              className={`px-1 py-1 text-[11px] font-semibold rounded-md transition-colors truncate ${
-                brandFilter === 'ikea'
-                  ? 'bg-[#0058A3] text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              ИКЕА
-            </button>
-            <button
-              type="button"
               onClick={() => setBrandFilter('hoff')}
-              className={`px-1 py-1 text-[11px] font-semibold rounded-md transition-colors truncate ${
+              className={`px-1.5 py-1 text-[11px] font-semibold rounded-md transition-colors truncate ${
                 brandFilter === 'hoff'
                   ? 'bg-[#E11D48] text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800'
@@ -277,13 +266,13 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <button
               type="button"
               onClick={() => setBrandFilter('lemana')}
-              className={`px-1 py-1 text-[11px] font-semibold rounded-md transition-colors truncate ${
+              className={`px-1.5 py-1 text-[11px] font-semibold rounded-md transition-colors truncate ${
                 brandFilter === 'lemana'
                   ? 'bg-[#15803D] text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Lemana
+              Lemana Pro
             </button>
           </div>
 

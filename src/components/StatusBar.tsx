@@ -46,7 +46,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   };
 
   return (
-    <footer className="h-9 shrink-0 bg-white border-t border-slate-200 px-4 flex items-center justify-between gap-4 text-xs text-slate-600">
+    <footer className="no-print h-9 shrink-0 bg-white border-t border-slate-200 px-4 flex items-center justify-between gap-4 text-xs text-slate-600">
       <div className="flex items-center gap-3 shrink-0">
         <span className="flex items-center gap-1.5 whitespace-nowrap">
           <span>Общая площадь:</span>

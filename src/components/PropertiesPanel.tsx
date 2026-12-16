@@ -18,8 +18,13 @@ import {
   Wall,
   WallMaterialType,
 } from '../types/planner';
-import { clamp, dist } from '../utils/geometry';
+import { clamp, dist, findWallsForRoom } from '../utils/geometry';
 import { getMaterialPreviewDataUrl } from '../utils/textures3d';
+import {
+  findFinishOption,
+  FinishOption,
+  getWallFinishOptions,
+} from '../utils/estimate';
 
 interface PropertiesPanelProps {
   plan: FloorPlan;
@@ -38,7 +43,8 @@ interface PropertiesPanelProps {
   onUpdateFurniture: (id: string, patch: Partial<FurnitureItem>, commit?: boolean) => void;
   onDuplicateFurniture: (id: string) => void;
   onDeleteFurniture: (id: string) => void;
-  onUpdateRoomMeta: (room: DetectedRoom, patch: Partial<Pick<RoomMeta, 'name' | 'floorMaterial' | 'floorColor' | 'floorMaterialId'>>) => void;
+  onUpdateRoomMeta: (room: DetectedRoom, patch: Partial<Pick<RoomMeta, 'name' | 'floorMaterial' | 'floorColor' | 'floorMaterialId' | 'wallMaterial' | 'wallColor' | 'wallMaterialId'>>) => void;
+  onApplyRoomWallOption?: (roomId: string, option: FinishOption) => void;
   onOpenMaterialsStore: (surface?: MaterialSurface) => void;
 }
 
@@ -99,8 +105,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
   onDuplicateFurniture,
   onDeleteFurniture,
   onUpdateRoomMeta,
+  onApplyRoomWallOption,
   onOpenMaterialsStore,
 }) => {
+  const wallFinishOptions = React.useMemo(() => getWallFinishOptions(), []);
   const selectedWall =
     selection?.type === 'wall'
       ? plan.walls.find((w) => w.id === selection.id)
@@ -736,7 +744,54 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({
               />
             </label>
 
-            <div className="pt-2 border-t border-slate-100 flex flex-col gap-1.5">
+            <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-medium text-slate-500">
+                  Отделка стен комнаты (для 3D и сметы)
+                </span>
+                <select
+                  value={(() => {
+                    if (selectedRoom.wallMaterialId) {
+                      return `cat:${selectedRoom.wallMaterialId}`;
+                    }
+                    if (selectedRoom.wallMaterial) {
+                      return `base:${selectedRoom.wallMaterial}`;
+                    }
+                    const roomWalls = findWallsForRoom(selectedRoom, plan.walls);
+                    const first = roomWalls[0];
+                    if (first?.materialId) return `cat:${first.materialId}`;
+                    if (first?.material) return `base:${first.material}`;
+                    return 'base:paint';
+                  })()}
+                  onChange={(e) => {
+                    const opt = findFinishOption(e.target.value);
+                    if (opt && onApplyRoomWallOption) {
+                      onApplyRoomWallOption(selectedRoom.id, opt);
+                    }
+                  }}
+                  className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[#2563EB] outline-none"
+                >
+                  <optgroup label="Базовая отделка">
+                    {wallFinishOptions
+                      .filter((o) => o.group === 'base')
+                      .map((o) => (
+                        <option key={o.key} value={o.key}>
+                          {o.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                  <optgroup label="Lemana Pro (каталог)">
+                    {wallFinishOptions
+                      .filter((o) => o.group === 'lemana')
+                      .map((o) => (
+                        <option key={o.key} value={o.key}>
+                          {o.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                </select>
+              </label>
+
               <button
                 type="button"
                 onClick={() => onOpenMaterialsStore('floor')}

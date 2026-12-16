@@ -13,11 +13,17 @@ import { Canvas2D, Canvas2DHandle } from './components/Canvas2D';
 import { Viewport3D, Viewport3DHandle } from './components/Viewport3D';
 import { UserGuideModal } from './components/UserGuideModal';
 import { MaterialsStoreModal } from './components/MaterialsStoreModal';
-import { ShareLinkModal } from './components/ShareLinkModal';
-import { createDemoPlan, createEmptyPlan } from './data/demoPlan';
+import { EstimateModal } from './components/EstimateModal';
+import {
+  PLAN_PRESETS,
+  PlanPresetMeta,
+  createDemoPlan,
+  createEmptyPlan,
+} from './data/demoPlan';
 import {
   Camera3DMode,
   DetectedRoom,
+  EstimateSettings,
   FloorMaterialType,
   FloorPlan,
   FurnitureItem,
@@ -32,8 +38,9 @@ import {
   Wall,
   WallMaterialType,
 } from './types/planner';
+import { FinishOption } from './utils/estimate';
 import { clamp, detectRooms, dist, findWallsForRoom, uid } from './utils/geometry';
-import { buildShareUrl, decodePlanFromHash, encodePlanToHash } from './utils/shareLink';
+import { normalizeFloorPlan } from './utils/planNormalize';
 
 const STORAGE_KEY =
   typeof window !== 'undefined' && window.location.protocol === 'file:'
@@ -47,10 +54,8 @@ function loadEmbeddedPlan(): FloorPlan | null {
     if (!el || !el.textContent) return null;
     const raw = el.textContent.trim();
     if (!raw || raw === 'null') return null;
-    const parsed = JSON.parse(raw) as FloorPlan;
-    if (parsed && Array.isArray(parsed.walls) && Array.isArray(parsed.furniture)) {
-      return parsed;
-    }
+    const parsed = JSON.parse(raw);
+    return normalizeFloorPlan(parsed, 'Встроенный план');
   } catch {
     // Ignore malformed embedded JSON
   }
@@ -61,10 +66,9 @@ function loadInitialPlan(): FloorPlan {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as FloorPlan;
-      if (parsed && Array.isArray(parsed.walls) && Array.isArray(parsed.furniture)) {
-        return parsed;
-      }
+      const parsed = JSON.parse(raw);
+      const normalized = normalizeFloorPlan(parsed, 'Мой план');
+      if (normalized) return normalized;
     }
   } catch {
     // Fallback to embedded or demo plan
@@ -84,16 +88,11 @@ export default function App() {
   const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [selection, setSelection] = useState<SelectionTarget>(null);
   const [showNewPlanModal, setShowNewPlanModal] = useState<boolean>(false);
+  const [showEstimateModal, setShowEstimateModal] = useState<boolean>(false);
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [showMaterialsStore, setShowMaterialsStore] = useState<boolean>(false);
   const [materialsStoreSurface, setMaterialsStoreSurface] = useState<MaterialSurface>('wall');
   const [isExportingOffline, setIsExportingOffline] = useState<boolean>(false);
-  const [isSharingLink, setIsSharingLink] = useState<boolean>(false);
-  const [shareModalState, setShareModalState] = useState<{
-    open: boolean;
-    url: string;
-    copied: boolean;
-  }>({ open: false, url: '', copied: false });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const canvas2DRef = useRef<Canvas2DHandle | null>(null);
@@ -134,36 +133,6 @@ export default function App() {
     const snap = snapshot || planRef.current;
     setHistory((prev) => [...prev.slice(-(MAX_HISTORY - 1)), snap]);
   }, []);
-
-  // Load shared plan from URL hash (#p=... or #plan=...) on mount and hashchange
-  useEffect(() => {
-    let cancelled = false;
-    const tryLoadFromHash = async () => {
-      const hash = window.location.hash;
-      if (!hash || (!hash.includes('p=') && !hash.includes('plan='))) return;
-      const decoded = await decodePlanFromHash(hash);
-      if (cancelled || !decoded) return;
-      pushHistory(planRef.current);
-      setPlan(decoded);
-      setSelection(null);
-      try {
-        window.history.replaceState(null, '', window.location.href.split('#')[0]);
-      } catch {
-        // Ignore history restriction on file:// or sandboxed frames
-      }
-      showToast('Загружен план по ссылке');
-    };
-
-    void tryLoadFromHash();
-    const onHashChange = () => {
-      void tryLoadFromHash();
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('hashchange', onHashChange);
-    };
-  }, [pushHistory, showToast]);
 
   const commitPlanChange = useCallback(
     (updater: (prev: FloorPlan) => FloorPlan) => {
@@ -540,7 +509,18 @@ export default function App() {
   const handleUpdateRoomMeta = useCallback(
     (
       room: DetectedRoom,
-      patch: Partial<Pick<RoomMeta, 'name' | 'floorMaterial' | 'floorColor' | 'floorMaterialId'>>
+      patch: Partial<
+        Pick<
+          RoomMeta,
+          | 'name'
+          | 'floorMaterial'
+          | 'floorColor'
+          | 'floorMaterialId'
+          | 'wallMaterial'
+          | 'wallColor'
+          | 'wallMaterialId'
+        >
+      >
     ) => {
       commitPlanChange((prev) => {
         const exists = prev.roomsMeta.some((m) => m.id === room.id);
@@ -551,6 +531,11 @@ export default function App() {
           floorColor: patch.floorColor ?? room.floorColor,
           floorMaterialId:
             'floorMaterialId' in patch ? patch.floorMaterialId : room.floorMaterialId,
+          wallMaterial:
+            'wallMaterial' in patch ? patch.wallMaterial : room.wallMaterial,
+          wallColor: 'wallColor' in patch ? patch.wallColor : room.wallColor,
+          wallMaterialId:
+            'wallMaterialId' in patch ? patch.wallMaterialId : room.wallMaterialId,
           centroid: room.centroid,
         };
         return {
@@ -599,12 +584,29 @@ export default function App() {
           const roomWallIds = new Set(
             findWallsForRoom(room, planRef.current.walls).map((w) => w.id)
           );
-          commitPlanChange((prev) => ({
-            ...prev,
-            walls: prev.walls.map((w) =>
-              roomWallIds.has(w.id) ? { ...w, material, color, materialId } : w
-            ),
-          }));
+          commitPlanChange((prev) => {
+            const exists = prev.roomsMeta.some((m) => m.id === room.id);
+            const updatedMeta: RoomMeta = {
+              id: room.id,
+              name: room.name,
+              floorMaterial: room.floorMaterial,
+              floorColor: room.floorColor,
+              floorMaterialId: room.floorMaterialId,
+              wallMaterial: material,
+              wallColor: color,
+              wallMaterialId: materialId,
+              centroid: room.centroid,
+            };
+            return {
+              ...prev,
+              walls: prev.walls.map((w) =>
+                roomWallIds.has(w.id) ? { ...w, material, color, materialId } : w
+              ),
+              roomsMeta: exists
+                ? prev.roomsMeta.map((m) => (m.id === room.id ? updatedMeta : m))
+                : [...prev.roomsMeta, updatedMeta],
+            };
+          });
         }
       } else {
         commitPlanChange((prev) => ({
@@ -639,6 +641,9 @@ export default function App() {
             floorMaterial,
             floorColor,
             floorMaterialId: materialId,
+            wallMaterial: r.wallMaterial,
+            wallColor: r.wallColor,
+            wallMaterialId: r.wallMaterialId,
             centroid: r.centroid,
           };
           nextMeta = exists
@@ -650,6 +655,94 @@ export default function App() {
       showToast(`Применено: ${label}`);
     },
     [commitPlanChange, rooms, showToast]
+  );
+
+  const handleApplyRoomFloorOption = useCallback(
+    (roomId: string, option: FinishOption) => {
+      const room = rooms.find((r) => r.id === roomId);
+      if (!room) return;
+      commitPlanChange((prev) => {
+        const exists = prev.roomsMeta.some((m) => m.id === room.id);
+        const updatedMeta: RoomMeta = {
+          id: room.id,
+          name: room.name,
+          floorMaterial: option.textureType as FloorMaterialType,
+          floorColor: option.color,
+          floorMaterialId: option.materialId,
+          wallMaterial: room.wallMaterial,
+          wallColor: room.wallColor,
+          wallMaterialId: room.wallMaterialId,
+          centroid: room.centroid,
+        };
+        return {
+          ...prev,
+          roomsMeta: exists
+            ? prev.roomsMeta.map((m) => (m.id === room.id ? updatedMeta : m))
+            : [...prev.roomsMeta, updatedMeta],
+        };
+      });
+    },
+    [commitPlanChange, rooms]
+  );
+
+  const handleApplyRoomWallOption = useCallback(
+    (roomId: string, option: FinishOption) => {
+      const room = rooms.find((r) => r.id === roomId);
+      if (!room) return;
+      const wallMat = option.textureType as WallMaterialType;
+      const roomWallIds = new Set(
+        findWallsForRoom(room, planRef.current.walls).map((w) => w.id)
+      );
+      commitPlanChange((prev) => {
+        const exists = prev.roomsMeta.some((m) => m.id === room.id);
+        const updatedMeta: RoomMeta = {
+          id: room.id,
+          name: room.name,
+          floorMaterial: room.floorMaterial,
+          floorColor: room.floorColor,
+          floorMaterialId: room.floorMaterialId,
+          wallMaterial: wallMat,
+          wallColor: option.color,
+          wallMaterialId: option.materialId,
+          centroid: room.centroid,
+        };
+        return {
+          ...prev,
+          walls: prev.walls.map((w) =>
+            roomWallIds.has(w.id)
+              ? {
+                  ...w,
+                  material: wallMat,
+                  color: option.color,
+                  materialId: option.materialId,
+                }
+              : w
+          ),
+          roomsMeta: exists
+            ? prev.roomsMeta.map((m) => (m.id === room.id ? updatedMeta : m))
+            : [...prev.roomsMeta, updatedMeta],
+        };
+      });
+    },
+    [commitPlanChange, rooms]
+  );
+
+  const handleUpdateEstimateSettings = useCallback((next: EstimateSettings) => {
+    setPlan((prev) => ({
+      ...prev,
+      estimateSettings: next,
+    }));
+  }, []);
+
+  const handleLoadPreset = useCallback(
+    (presetId: PlanPresetMeta['id']) => {
+      const preset = PLAN_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+      commitPlanChange(() => preset.create());
+      setSelection(null);
+      showToast(`Загружен шаблон: ${preset.title}`);
+    },
+    [commitPlanChange, showToast]
   );
 
   // JSON Save / Load
@@ -670,20 +763,13 @@ export default function App() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result || '')) as FloorPlan;
-        if (!parsed || !Array.isArray(parsed.walls) || !Array.isArray(parsed.furniture)) {
+        const parsed = JSON.parse(String(reader.result || ''));
+        const normalized = normalizeFloorPlan(parsed, 'Загруженный план');
+        if (!normalized) {
           showToast('Неверный формат файла JSON');
           return;
         }
-        commitPlanChange(() => ({
-          projectName: parsed.projectName || 'Загруженный план',
-          defaultWallHeight: parsed.defaultWallHeight || 2.7,
-          defaultWallThickness: parsed.defaultWallThickness || 0.16,
-          walls: parsed.walls,
-          openings: parsed.openings || [],
-          furniture: parsed.furniture,
-          roomsMeta: parsed.roomsMeta || [],
-        }));
+        commitPlanChange(() => normalized);
         setSelection(null);
         showToast('План успешно загружен');
       } catch {
@@ -762,32 +848,6 @@ export default function App() {
     }
   };
 
-  const handleShareLink = async () => {
-    if (isSharingLink) return;
-    setIsSharingLink(true);
-    try {
-      const hash = await encodePlanToHash(planRef.current);
-      const url = buildShareUrl(hash);
-      let copied = false;
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(url);
-          copied = true;
-        }
-      } catch {
-        copied = false;
-      }
-      setShareModalState({ open: true, url, copied });
-      if (copied) {
-        showToast('Ссылка на план скопирована');
-      }
-    } catch {
-      showToast('Не удалось сформировать ссылку');
-    } finally {
-      setIsSharingLink(false);
-    }
-  };
-
   const handleSelectTool = (nextTool: ToolType) => {
     setTool(nextTool);
     if (viewMode === '3d' && nextTool !== 'select') {
@@ -810,18 +870,18 @@ export default function App() {
         canUndo={history.length > 0}
         onUndo={handleUndo}
         onNewPlanClick={() => setShowNewPlanModal(true)}
+        onLoadPreset={handleLoadPreset}
+        onOpenEstimate={() => setShowEstimateModal(true)}
         onSaveJson={handleSaveJson}
         onLoadJson={handleLoadJson}
         onExportPng={handleExportPng}
         onExportOfflineHtml={handleExportOfflineHtml}
         isExportingOffline={isExportingOffline}
-        onShareLink={handleShareLink}
-        isSharingLink={isSharingLink}
         onOpenMaterialsStore={() => handleOpenMaterialsStore()}
         onOpenGuide={() => setShowGuideModal(true)}
       />
 
-      <main className="flex-1 flex min-h-0 overflow-hidden">
+      <main className="no-print flex-1 flex min-h-0 overflow-hidden">
         <LeftSidebar
           tool={tool}
           unit={unit}
@@ -914,6 +974,7 @@ export default function App() {
             setSelection(null);
           }}
           onUpdateRoomMeta={handleUpdateRoomMeta}
+          onApplyRoomWallOption={handleApplyRoomWallOption}
           onOpenMaterialsStore={handleOpenMaterialsStore}
         />
       </main>
@@ -931,13 +992,19 @@ export default function App() {
 
       {/* New Plan Modal */}
       {showNewPlanModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4">
-          <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4"
+          onClick={() => setShowNewPlanModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl"
+          >
             <h3 className="text-base font-bold text-slate-900 mb-1.5">
               Создать новый план
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed mb-4">
-              Выберите, начать ли с чистого листа или загрузить обмерный план-образец квартиры (г. Домодедово, ул. Корнеева, д. 44). Действие можно отменить (Ctrl+Z).
+              Начните с чистого листа или выберите один из готовых меблированных демо-шаблонов. Действие можно отменить (<kbd className="font-mono-num">Ctrl+Z</kbd>).
             </p>
             <div className="flex flex-col gap-2">
               <button
@@ -948,22 +1015,40 @@ export default function App() {
                   setShowNewPlanModal(false);
                   showToast('Создан чистый план');
                 }}
-                className="w-full px-3.5 py-2.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-colors"
+                className="w-full px-3.5 py-2.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg transition-colors text-left flex items-center justify-between"
               >
-                Начать с чистого листа
+                <span>Начать с чистого листа</span>
+                <span className="text-[11px] font-normal text-blue-100">Пустой холст</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  commitPlanChange(() => createDemoPlan());
-                  setSelection(null);
-                  setShowNewPlanModal(false);
-                  showToast('Загружен образец (ул. Корнеева, 44)');
-                }}
-                className="w-full px-3.5 py-2.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-              >
-                Загрузить образец (Корнеева, 44)
-              </button>
+
+              <div className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Готовые шаблоны квартир
+              </div>
+
+              {PLAN_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    handleLoadPreset(preset.id);
+                    setShowNewPlanModal(false);
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900 truncate">
+                      {preset.title}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {preset.subtitle}
+                    </div>
+                  </div>
+                  <span className="font-mono-num text-[11px] font-bold text-[#2563EB] shrink-0">
+                    {preset.areaLabel}
+                  </span>
+                </button>
+              ))}
+
               <button
                 type="button"
                 onClick={() => setShowNewPlanModal(false)}
@@ -975,6 +1060,17 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <EstimateModal
+        isOpen={showEstimateModal}
+        plan={plan}
+        rooms={rooms}
+        onClose={() => setShowEstimateModal(false)}
+        onUpdateEstimateSettings={handleUpdateEstimateSettings}
+        onApplyRoomFloorOption={handleApplyRoomFloorOption}
+        onApplyRoomWallOption={handleApplyRoomWallOption}
+        onNotify={showToast}
+      />
 
       <UserGuideModal
         isOpen={showGuideModal}
@@ -990,14 +1086,6 @@ export default function App() {
         onClose={() => setShowMaterialsStore(false)}
         onApplyWallMaterial={handleApplyStoreWallMaterial}
         onApplyFloorMaterial={handleApplyStoreFloorMaterial}
-      />
-
-      <ShareLinkModal
-        isOpen={shareModalState.open}
-        projectName={plan.projectName}
-        shareUrl={shareModalState.url}
-        copiedInitially={shareModalState.copied}
-        onClose={() => setShareModalState((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

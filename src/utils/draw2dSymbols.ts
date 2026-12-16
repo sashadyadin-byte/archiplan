@@ -25,6 +25,7 @@ function roundRectPath(
 /**
  * Draws detailed architectural 2D top-down CAD symbols for furniture in local meter space
  * (centered at 0,0 with width along X and depth along Y).
+ * Front faces +Y; back faces -Y.
  */
 export function drawFurniture2D(
   ctx: CanvasRenderingContext2D,
@@ -52,7 +53,8 @@ export function drawFurniture2D(
   ctx.fillStyle = item.color;
 
   switch (item.kind) {
-    case 'rug': {
+    case 'rug':
+    case 'lemana_rug_scandi': {
       ctx.fillStyle = item.color;
       ctx.globalAlpha = 0.72;
       roundRectPath(ctx, -hw, -hd, w, d, 0.03);
@@ -60,20 +62,38 @@ export function drawFurniture2D(
       ctx.globalAlpha = 1;
       ctx.strokeStyle = item.accentColor || '#94A3B8';
       ctx.stroke();
-      // Inner border pattern
       ctx.lineWidth = 0.01;
       ctx.strokeRect(-hw + 0.08, -hd + 0.08, Math.max(0.05, w - 0.16), Math.max(0.05, d - 0.16));
       break;
     }
 
+    case 'lemana_rug_round': {
+      const rx = hw;
+      const ry = hd;
+      ctx.fillStyle = item.color;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = item.accentColor || '#94A3B8';
+      ctx.stroke();
+      ctx.lineWidth = 0.01;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, Math.max(0.05, rx - 0.09), Math.max(0.05, ry - 0.09), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+
     case 'sofa_3':
-    case 'ikea_klippan':
     case 'hoff_sofa_monreal':
+    case 'hoff_sofa_amsterdam':
+    case 'hoff_sofa_loft_velvet':
     case 'armchair':
     case 'hoff_chair_oslo': {
       const armW = Math.min(0.16, w * 0.15);
       const backD = Math.min(0.22, d * 0.25);
-      roundRectPath(ctx, -hw, -hd, w, d, item.kind === 'ikea_klippan' ? 0.025 : 0.04);
+      roundRectPath(ctx, -hw, -hd, w, d, 0.04);
       ctx.fill();
       ctx.stroke();
       // Backrest & armrests
@@ -88,8 +108,13 @@ export function drawFurniture2D(
       ctx.fill();
       ctx.stroke();
       // Cushion dividers
-      if (item.kind === 'sofa_3' || item.kind === 'ikea_klippan' || item.kind === 'hoff_sofa_monreal') {
-        const count = item.kind === 'ikea_klippan' ? 2 : 3;
+      if (
+        item.kind === 'sofa_3' ||
+        item.kind === 'hoff_sofa_monreal' ||
+        item.kind === 'hoff_sofa_amsterdam' ||
+        item.kind === 'hoff_sofa_loft_velvet'
+      ) {
+        const count = item.kind === 'hoff_sofa_loft_velvet' ? 2 : 3;
         const innerW = w - armW * 2;
         for (let i = 1; i < count; i++) {
           const cx = -hw + armW + (innerW * i) / count;
@@ -102,37 +127,12 @@ export function drawFurniture2D(
       break;
     }
 
-    case 'ikea_poang': {
-      // Bentwood side rails
-      const railW = 0.055;
-      ctx.fillStyle = item.accentColor || '#C29B6C';
-      roundRectPath(ctx, -hw, -hd, railW, d, 0.02);
-      ctx.fill();
-      ctx.stroke();
-      roundRectPath(ctx, hw - railW, -hd, railW, d, 0.02);
-      ctx.fill();
-      ctx.stroke();
-      // Contoured cushion
-      ctx.fillStyle = item.color;
-      roundRectPath(ctx, -hw + railW, -hd + 0.03, w - railW * 2, d - 0.04, 0.04);
-      ctx.fill();
-      ctx.stroke();
-      // Headrest pillow band
-      ctx.beginPath();
-      ctx.moveTo(-hw + railW + 0.03, -hd + 0.22);
-      ctx.lineTo(hw - railW - 0.03, -hd + 0.22);
-      ctx.stroke();
-      break;
-    }
-
-    case 'ikea_strandmon': {
-      // Wingback chair footprint
+    case 'hoff_chair_berg': {
       const armW = Math.min(0.14, w * 0.17);
       const backD = Math.min(0.24, d * 0.26);
       roundRectPath(ctx, -hw, -hd, w, d, 0.07);
       ctx.fill();
       ctx.stroke();
-      // Wingback cheeks & rolled arms
       ctx.fillStyle = item.accentColor || '#8B6524';
       roundRectPath(ctx, -hw, -hd, w, backD, 0.06);
       ctx.fill();
@@ -146,8 +146,20 @@ export function drawFurniture2D(
       break;
     }
 
+    case 'hoff_pouf_velvet': {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw, hd, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = item.accentColor || '#8B7E70';
+      ctx.lineWidth = 0.01;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw * 0.7, hd * 0.7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+
     case 'sofa_corner':
-    case 'ikea_friheten':
     case 'hoff_sofa_boston': {
       const seatD = Math.min(0.9, d * 0.55);
       const chaiseW = Math.min(0.95, w * 0.38);
@@ -163,7 +175,6 @@ export function drawFurniture2D(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Backrest
       ctx.fillStyle = item.accentColor || '#475569';
       ctx.fillRect(-hw, -hd, w, backD);
       ctx.strokeRect(-hw, -hd, w, backD);
@@ -171,8 +182,7 @@ export function drawFurniture2D(
       ctx.strokeRect(-hw, -hd, armW, seatD);
       ctx.fillRect(hw - armW, -hd, armW, d);
       ctx.strokeRect(hw - armW, -hd, armW, d);
-      if (item.kind === 'ikea_friheten' || item.kind === 'hoff_sofa_boston') {
-        // 3 back cushion seams
+      if (item.kind === 'hoff_sofa_boston') {
         const innerW = w - armW * 2;
         for (let i = 1; i <= 2; i++) {
           const cx = -hw + armW + (innerW * i) / 3;
@@ -185,28 +195,53 @@ export function drawFurniture2D(
       break;
     }
 
-    case 'bed_double':
-    case 'ikea_malm_bed':
-    case 'hoff_bed_monica':
-    case 'bed_single': {
-      const hb = item.kind === 'hoff_bed_monica' ? 0.14 : Math.min(0.12, d * 0.08);
-      // Frame
-      roundRectPath(ctx, -hw, -hd, w, d, item.kind === 'ikea_malm_bed' ? 0.015 : 0.03);
+    case 'hoff_sofa_piter_u': {
+      const seatD = Math.min(0.9, d * 0.54);
+      const wingW = Math.min(0.88, w * 0.28);
+      const backD = 0.2;
+      const armW = 0.14;
+      ctx.beginPath();
+      ctx.moveTo(-hw, -hd);
+      ctx.lineTo(hw, -hd);
+      ctx.lineTo(hw, hd);
+      ctx.lineTo(hw - wingW, hd);
+      ctx.lineTo(hw - wingW, -hd + seatD);
+      ctx.lineTo(-hw + wingW, -hd + seatD);
+      ctx.lineTo(-hw + wingW, hd);
+      ctx.lineTo(-hw, hd);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Headboard
+      ctx.fillStyle = item.accentColor || '#5E5850';
+      ctx.fillRect(-hw, -hd, w, backD);
+      ctx.strokeRect(-hw, -hd, w, backD);
+      ctx.fillRect(-hw, -hd, armW, d);
+      ctx.strokeRect(-hw, -hd, armW, d);
+      ctx.fillRect(hw - armW, -hd, armW, d);
+      ctx.strokeRect(hw - armW, -hd, armW, d);
+      break;
+    }
+
+    case 'bed_double':
+    case 'hoff_bed_monica':
+    case 'hoff_bed_ameli_180':
+    case 'bed_single':
+    case 'hoff_bed_nord_90': {
+      const isSingle = item.kind === 'bed_single' || item.kind === 'hoff_bed_nord_90';
+      const hb = item.kind === 'hoff_bed_monica' || item.kind === 'hoff_bed_ameli_180' ? 0.14 : Math.min(0.12, d * 0.08);
+      roundRectPath(ctx, -hw, -hd, w, d, 0.03);
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = item.accentColor || '#64748B';
       ctx.fillRect(-hw, -hd, w, hb);
       ctx.strokeRect(-hw, -hd, w, hb);
-      // Blanket (lower 65%)
       ctx.fillStyle = item.accentColor || '#94A3B8';
       ctx.globalAlpha = 0.32;
       ctx.fillRect(-hw + 0.04, -hd + d * 0.35, w - 0.08, d * 0.62);
       ctx.globalAlpha = 1;
       ctx.strokeRect(-hw + 0.04, -hd + d * 0.35, w - 0.08, d * 0.62);
-      // Pillows
       ctx.fillStyle = '#FFFFFF';
-      const pillowCount = item.kind === 'bed_single' ? 1 : 2;
+      const pillowCount = isSingle ? 1 : 2;
       const pw = (w - 0.18 - (pillowCount - 1) * 0.08) / pillowCount;
       for (let i = 0; i < pillowCount; i++) {
         const px = -hw + 0.09 + i * (pw + 0.08);
@@ -218,33 +253,49 @@ export function drawFurniture2D(
     }
 
     case 'wardrobe':
-    case 'ikea_pax':
     case 'hoff_wardrobe_oscar':
+    case 'hoff_wardrobe_bremen':
     case 'lemana_wardrobe_larvik':
+    case 'lemana_wardrobe_luxe_2d':
     case 'lemana_system_larvij':
     case 'bookshelf':
-    case 'ikea_kallax':
     case 'lemana_shelf_space':
     case 'lemana_shelf_kub':
-    case 'ikea_billy':
-    case 'ikea_enhet':
-    case 'ikea_vesken':
+    case 'lemana_shelf_kub4':
+    case 'lemana_rack_loft':
     case 'lemana_mirror_sensea':
+    case 'hoff_cabinet_tall_bath':
+    case 'lemana_shelf_bath_wire':
+    case 'lemana_pantry_delinia':
     case 'dresser':
-    case 'ikea_malm_dresser':
-    case 'ikea_hemnes':
     case 'hoff_dresser_kors':
+    case 'hoff_dresser_bruno':
+    case 'lemana_dresser_oak':
     case 'nightstand':
-    case 'hoff_nightstand_lotta': {
+    case 'hoff_nightstand_lotta':
+    case 'lemana_nightstand_oak': {
       roundRectPath(ctx, -hw, -hd, w, d, 0.015);
       ctx.fill();
       ctx.stroke();
-      if (item.kind === 'wardrobe' || item.kind === 'ikea_pax' || item.kind === 'hoff_wardrobe_oscar') {
+      if (
+        item.kind === 'wardrobe' ||
+        item.kind === 'hoff_wardrobe_oscar' ||
+        item.kind === 'lemana_wardrobe_luxe_2d'
+      ) {
         ctx.beginPath();
         ctx.moveTo(-hw + 0.04, 0);
         ctx.lineTo(hw - 0.04, 0);
         ctx.moveTo(0, -hd);
         ctx.lineTo(0, hd);
+        ctx.stroke();
+      } else if (item.kind === 'hoff_wardrobe_bremen') {
+        ctx.beginPath();
+        ctx.moveTo(-hw + 0.04, 0);
+        ctx.lineTo(hw - 0.04, 0);
+        for (const cx of [-w / 4, 0, w / 4]) {
+          ctx.moveTo(cx, -hd);
+          ctx.lineTo(cx, hd);
+        }
         ctx.stroke();
       } else if (item.kind === 'lemana_wardrobe_larvik') {
         ctx.beginPath();
@@ -256,7 +307,6 @@ export function drawFurniture2D(
         ctx.lineTo(w / 6, hd);
         ctx.stroke();
       } else if (item.kind === 'lemana_system_larvij') {
-        // Open wardrobe grid + hanging rod line
         ctx.beginPath();
         ctx.moveTo(-hw + 0.04, 0);
         ctx.lineTo(hw - 0.04, 0);
@@ -265,8 +315,12 @@ export function drawFurniture2D(
           ctx.lineTo(cx, hd);
         }
         ctx.stroke();
-      } else if (item.kind === 'ikea_kallax' || item.kind === 'lemana_shelf_space' || item.kind === 'lemana_shelf_kub') {
-        const cols = item.kind === 'ikea_kallax' ? 4 : 3;
+      } else if (
+        item.kind === 'lemana_shelf_space' ||
+        item.kind === 'lemana_shelf_kub' ||
+        item.kind === 'lemana_shelf_kub4'
+      ) {
+        const cols = item.kind === 'lemana_shelf_kub4' ? 4 : 3;
         ctx.strokeRect(-hw + 0.035, -hd + 0.025, w - 0.07, d - 0.05);
         for (let i = 1; i < cols; i++) {
           const cx = -hw + (w * i) / cols;
@@ -275,8 +329,7 @@ export function drawFurniture2D(
           ctx.lineTo(cx, hd - 0.025);
           ctx.stroke();
         }
-      } else if (item.kind === 'ikea_malm_dresser' || item.kind === 'ikea_hemnes' || item.kind === 'hoff_dresser_kors') {
-        // Double-column drawer dresser
+      } else if (item.kind === 'hoff_dresser_kors' || item.kind === 'hoff_dresser_bruno') {
         ctx.beginPath();
         ctx.moveTo(0, -hd);
         ctx.lineTo(0, hd);
@@ -292,42 +345,106 @@ export function drawFurniture2D(
       break;
     }
 
-    case 'ikea_alex_desk':
-    case 'lemana_desk_loft': {
+    case 'lemana_mirror_floor': {
+      // Leaning frame + mirror glass face
+      roundRectPath(ctx, -hw, -hd, w, d, 0.02);
+      ctx.fillStyle = item.accentColor || '#1F2937';
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fillRect(-hw + 0.03, hd - 0.06, w - 0.06, 0.045);
+      break;
+    }
+
+    case 'hoff_mirror_led': {
+      roundRectPath(ctx, -hw, -hd, w, d, 0.02);
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 0.012;
+      ctx.strokeRect(-hw + 0.04, -hd + 0.015, w - 0.08, Math.max(0.02, d - 0.03));
+      break;
+    }
+
+    case 'lemana_hall_bench':
+    case 'hoff_bench_bath':
+    case 'hoff_console_hall': {
       roundRectPath(ctx, -hw, -hd, w, d, 0.02);
       ctx.fill();
       ctx.stroke();
-      const sideW = Math.min(0.36, w * 0.3);
-      ctx.strokeRect(hw - sideW - 0.02, -hd + 0.02, sideW, d - 0.04);
+      ctx.globalAlpha = 0.35;
+      for (let i = 1; i <= 3; i++) {
+        const y = -hd + (d * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 0.04, y);
+        ctx.lineTo(hw - 0.04, y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      break;
+    }
+
+    case 'lemana_desk_loft':
+    case 'lemana_desk_scandi':
+    case 'lemana_desk_compact':
+    case 'hoff_vanity_table_marta': {
+      roundRectPath(ctx, -hw, -hd, w, d, 0.02);
+      ctx.fill();
+      ctx.stroke();
+      if (item.kind === 'lemana_desk_scandi' || item.kind === 'lemana_desk_loft') {
+        const sideW = Math.min(0.36, w * 0.28);
+        ctx.strokeRect(hw - sideW - 0.02, -hd + 0.02, sideW, d - 0.04);
+      } else if (item.kind === 'hoff_vanity_table_marta') {
+        // Mirror strip along back edge
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillRect(-w * 0.28, -hd + 0.02, w * 0.56, 0.04);
+        ctx.strokeRect(-w * 0.28, -hd + 0.02, w * 0.56, 0.04);
+      }
       break;
     }
 
     case 'tv_stand':
-    case 'hoff_wall_olivia': {
+    case 'hoff_wall_olivia':
+    case 'hoff_tv_vienna':
+    case 'lemana_tv_nord': {
       roundRectPath(ctx, -hw, -hd, w, d, 0.02);
       ctx.fill();
       ctx.stroke();
       if (item.kind === 'hoff_wall_olivia') {
-        // Side tall vitrine & floating upper section outline
         ctx.strokeRect(-hw + 0.02, -hd + 0.02, w * 0.26, d - 0.04);
         ctx.fillStyle = '#1E293B';
         ctx.fillRect(-hw + w * 0.32, -0.02, w * 0.48, 0.045);
       } else {
-        ctx.fillStyle = item.accentColor || '#1E293B';
+        ctx.fillStyle = '#1E293B';
         ctx.fillRect(-hw * 0.78, -0.03, w * 0.78, 0.05);
       }
       break;
     }
 
+    case 'hoff_table_round_milan':
+    case 'hoff_table_round_rim': {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw, hd, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, Math.max(0.05, hw - 0.06), Math.max(0.05, hd - 0.06), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      break;
+    }
+
     case 'coffee_table':
-    case 'ikea_lack':
     case 'hoff_table_largo':
     case 'dining_table':
-    case 'ikea_ekedalen':
     case 'hoff_table_toulouse':
+    case 'hoff_table_compact':
     case 'bar_counter':
+    case 'lemana_bar_delinia':
     case 'lemana_island_delinia': {
-      roundRectPath(ctx, -hw, -hd, w, d, item.kind === 'ikea_lack' ? 0.01 : 0.03);
+      roundRectPath(ctx, -hw, -hd, w, d, 0.03);
       ctx.fill();
       ctx.stroke();
       ctx.globalAlpha = 0.25;
@@ -337,19 +454,32 @@ export function drawFurniture2D(
     }
 
     case 'chair':
-    case 'ikea_ingolf':
-    case 'hoff_chair_eiffel': {
-      roundRectPath(ctx, -hw, -hd, w, d, item.kind === 'hoff_chair_eiffel' ? 0.08 : 0.03);
+    case 'hoff_chair_eiffel':
+    case 'hoff_chair_velvet': {
+      roundRectPath(ctx, -hw, -hd, w, d, 0.08);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = item.accentColor || '#475569';
-      roundRectPath(ctx, -hw, -hd, w, d * 0.22, 0.04);
+      roundRectPath(ctx, -hw, -hd, w, d * 0.24, 0.04);
       ctx.fill();
       ctx.stroke();
       break;
     }
 
-    case 'ikea_raskog': {
+    case 'hoff_barstool_loft': {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw, hd, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = item.accentColor || '#1F2937';
+      ctx.beginPath();
+      ctx.arc(0, -hd * 0.55, hw * 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+
+    case 'lemana_cart_kitchen':
+    case 'hoff_basket_laundry': {
       roundRectPath(ctx, -hw, -hd, w, d, 0.05);
       ctx.fill();
       ctx.stroke();
@@ -363,24 +493,22 @@ export function drawFurniture2D(
     }
 
     case 'kitchen_counter':
-    case 'ikea_metod':
     case 'hoff_kitchen_loft':
-    case 'lemana_kitchen_delinia': {
+    case 'hoff_kitchen_provence':
+    case 'lemana_kitchen_delinia':
+    case 'lemana_kitchen_delinia_300': {
       ctx.fillRect(-hw, -hd, w, d);
       ctx.strokeRect(-hw, -hd, w, d);
-      // Sink basin on left third
       const sinkW = Math.min(0.55, w * 0.28);
       const sinkD = d * 0.65;
       ctx.fillStyle = '#E2E8F0';
       roundRectPath(ctx, -hw + 0.22, -sinkD / 2, sinkW, sinkD, 0.03);
       ctx.fill();
       ctx.stroke();
-      // Faucet dot
       ctx.fillStyle = '#64748B';
       ctx.beginPath();
       ctx.arc(-hw + 0.22 + sinkW / 2, -sinkD / 2 + 0.06, 0.025, 0, Math.PI * 2);
       ctx.fill();
-      // Cooktop on right side
       const hobW = Math.min(0.56, w * 0.26);
       const hobX = hw - hobW - 0.22;
       ctx.fillStyle = '#1E293B';
@@ -399,7 +527,6 @@ export function drawFurniture2D(
     }
 
     case 'lemana_kitchen_sophia': {
-      // L-shaped corner kitchen counter (60cm depth along top + right wing)
       const cD = Math.min(0.6, d * 0.42);
       const wingW = Math.min(0.6, w * 0.3);
       ctx.beginPath();
@@ -412,14 +539,12 @@ export function drawFurniture2D(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Sink on left side of top run
       const sinkW = Math.min(0.52, w * 0.24);
       const sinkD = cD * 0.65;
       ctx.fillStyle = '#E2E8F0';
       roundRectPath(ctx, -hw + 0.25, -hd + (cD - sinkD) / 2, sinkW, sinkD, 0.03);
       ctx.fill();
       ctx.stroke();
-      // Cooktop on right wing
       const hobD = Math.min(0.54, d * 0.36);
       const hobY = hd - hobD - 0.22;
       ctx.fillStyle = '#1E293B';
@@ -437,7 +562,8 @@ export function drawFurniture2D(
       break;
     }
 
-    case 'fridge': {
+    case 'fridge':
+    case 'lemana_fridge_builtin': {
       roundRectPath(ctx, -hw, -hd, w, d, 0.03);
       ctx.fill();
       ctx.stroke();
@@ -465,7 +591,8 @@ export function drawFurniture2D(
     }
 
     case 'bathtub':
-    case 'lemana_bath_sensea': {
+    case 'lemana_bath_sensea':
+    case 'lemana_bath_sensea_150': {
       roundRectPath(ctx, -hw, -hd, w, d, 0.06);
       ctx.fill();
       ctx.stroke();
@@ -473,7 +600,6 @@ export function drawFurniture2D(
       roundRectPath(ctx, -hw + 0.08, -hd + 0.08, w - 0.16, d - 0.16, 0.12);
       ctx.fill();
       ctx.stroke();
-      // Drain
       ctx.beginPath();
       ctx.arc(hw - 0.22, 0, 0.03, 0, Math.PI * 2);
       ctx.stroke();
@@ -497,14 +623,31 @@ export function drawFurniture2D(
       break;
     }
 
+    case 'lemana_shower_walkin': {
+      roundRectPath(ctx, -hw, -hd, w, d, 0.02);
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fill();
+      ctx.stroke();
+      // Black glass partition line along front (+hd) partial screen
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      ctx.moveTo(-hw, hd - 0.02);
+      ctx.lineTo(hw * 0.45, hd - 0.02);
+      ctx.stroke();
+      // Linear drain
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 0.015;
+      ctx.strokeRect(-hw + 0.08, -hd + 0.08, 0.05, d - 0.16);
+      break;
+    }
+
     case 'toilet':
     case 'lemana_toilet_sensea': {
-      // Tank/cistern at -hd
       const tankD = item.kind === 'lemana_toilet_sensea' ? d * 0.18 : d * 0.28;
       roundRectPath(ctx, -hw, -hd, w, tankD, 0.02);
       ctx.fill();
       ctx.stroke();
-      // Oval bowl
       ctx.beginPath();
       ctx.ellipse(0, -hd + tankD + (d - tankD) * 0.5, w * 0.44, (d - tankD) * 0.48, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -513,14 +656,15 @@ export function drawFurniture2D(
     }
 
     case 'sink_vanity':
-    case 'ikea_godmorgon':
     case 'hoff_vanity_ameli':
-    case 'lemana_vanity_sensea': {
+    case 'hoff_vanity_compact_60':
+    case 'lemana_vanity_sensea':
+    case 'lemana_vanity_sensea_100': {
       roundRectPath(ctx, -hw, -hd, w, d, 0.025);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#E0F2FE';
-      if (item.kind === 'ikea_godmorgon' || item.kind === 'lemana_vanity_sensea') {
+      if (item.kind === 'lemana_vanity_sensea' || item.kind === 'lemana_vanity_sensea_100') {
         roundRectPath(ctx, -w * 0.36, -d * 0.3, w * 0.72, d * 0.64, 0.03);
         ctx.fill();
         ctx.stroke();

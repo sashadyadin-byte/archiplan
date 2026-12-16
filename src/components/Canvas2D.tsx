@@ -511,8 +511,10 @@ export const Canvas2D = forwardRef<Canvas2DHandle, Canvas2DProps>(function Canva
     }
 
     // 4. Furniture (rugs first, then rest)
+    const isRug = (k: string) =>
+      k === 'rug' || k === 'lemana_rug_scandi' || k === 'lemana_rug_round';
     const sortedFurniture = [...plan.furniture].sort((a, b) =>
-      a.kind === 'rug' && b.kind !== 'rug' ? -1 : b.kind === 'rug' && a.kind !== 'rug' ? 1 : 0
+      isRug(a.kind) && !isRug(b.kind) ? -1 : isRug(b.kind) && !isRug(a.kind) ? 1 : 0
     );
 
     for (const item of sortedFurniture) {
@@ -1045,8 +1047,10 @@ export const Canvas2D = forwardRef<Canvas2DHandle, Canvas2DProps>(function Canva
       }
 
       // 5. Furniture (non-rugs first, then rugs)
+      const isRugHit = (k: string) =>
+        k === 'rug' || k === 'lemana_rug_scandi' || k === 'lemana_rug_round';
       const orderedFurniture = [...plan.furniture].sort((a, b) =>
-        a.kind !== 'rug' && b.kind === 'rug' ? -1 : a.kind === 'rug' && b.kind !== 'rug' ? 1 : 0
+        !isRugHit(a.kind) && isRugHit(b.kind) ? -1 : isRugHit(a.kind) && !isRugHit(b.kind) ? 1 : 0
       );
       const furnPad = isTouch ? 8 / scale : 0;
       for (const item of orderedFurniture) {

@@ -157,7 +157,7 @@ export const MaterialsStoreModal: React.FC<MaterialsStoreModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 sm:p-5"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 sm:p-5"
       onClick={onClose}
     >
       <div
