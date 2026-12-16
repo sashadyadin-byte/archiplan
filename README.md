@@ -5,6 +5,11 @@
 Полностью автономное клиентское веб-приложение без бэкенда, внешних API и API-ключей. Вся геометрия, 3D-рендеринг, расчёт сметы и сохранение проектов выполняются локально в браузере.
 
 **Демо на GitHub Pages:** https://sashadyadin-byte.github.io/archiplan/
+<img width="1280" height="686" alt="2D планировщик" src="https://github.com/user-attachments/assets/6a33e755-2cd3-4df3-a5f7-01e91b685acb" />
+<img width="1280" height="687" alt="3D визуализация" src="https://github.com/user-attachments/assets/4d795b14-e4c0-4c00-a8e0-0fce2db18f04" />
+<img width="1280" height="688" alt="2D планировщик" src="https://github.com/user-attachments/assets/d3f32b30-ea2b-431d-b8b0-112297d9069d" />
+<img width="1280" height="682" alt="Расчет сметы" src="https://github.com/user-attachments/assets/c28da4fd-e497-4342-bd8a-646bec10266a" />
+
 
 ---
 
